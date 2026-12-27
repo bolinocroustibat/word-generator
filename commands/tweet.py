@@ -25,12 +25,6 @@ async def _send_tweet(lang: str, dry_run: bool = False) -> None:
 
     await prepare_db()
 
-    tweet: str | None = None
-    if lang == "en":
-        tweet = await generate_tweet_en()
-    elif lang == "fr":
-        tweet = await generate_tweet_fr()
-
     sentry_monitor_id = os.getenv(f"SENTRY_CRON_MONITOR_ID_{lang.upper()}")
     # SENTRY: Create the check-in
     json_data = {"status": "in_progress"}
@@ -41,6 +35,18 @@ async def _send_tweet(lang: str, dry_run: bool = False) -> None:
             json=json_data,
         )
         checkin_id = response.json()["id"]
+
+    # Generate after the check-in starts, so that a failed generation is reported
+    status = "ok"
+    error: Exception | None = None
+    tweet: str | None = None
+    try:
+        if lang == "en":
+            tweet = await generate_tweet_en()
+        elif lang == "fr":
+            tweet = await generate_tweet_fr()
+    except Exception as e:
+        status, error = "error", e
 
     if tweet:
         tries = 0
@@ -67,6 +73,7 @@ async def _send_tweet(lang: str, dry_run: bool = False) -> None:
                 )
                 response = client.create_tweet(text=tweet)
             except Exception as e:
+                status = "error"
                 typer.secho(f"Error:\n{e}", fg="red", bold=True)
                 typer.secho(tweet, fg="red")
             else:
@@ -74,13 +81,15 @@ async def _send_tweet(lang: str, dry_run: bool = False) -> None:
                 typer.secho(tweet, fg="green")
 
     # SENTRY: Update the check-in status (required) and duration (optional)
-    json_data = {"status": "ok"}
+    json_data = {"status": status}
     with niquests.Session() as client:
         response = client.put(
             f"https://sentry.io/api/0/organizations/{SENTRY_ORG_SLUG}/monitors/{sentry_monitor_id}/checkins/{checkin_id}/",
             headers=SENTRY_HEADERS,
             json=json_data,
         )
+    if error:
+        raise error
 
 
 def main(

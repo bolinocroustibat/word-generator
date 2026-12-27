@@ -192,6 +192,29 @@ async def words_missing_definitions(lang: str) -> list[tuple[GeneratedWord, int]
     return missing
 
 
+async def get_random_generated_definition(lang: str) -> dict:
+    """
+    Returns a random generated definition of a language, with its word, in the format of
+    generate_definition.
+    """
+    definition = (
+        await GeneratedDefinition.filter(generated_word__language__code=lang)
+        .annotate(order=Random())
+        .order_by("order")
+        .prefetch_related("generated_word")
+        .first()
+    )
+    if not definition:
+        raise RuntimeError(f"No {lang} generated definitions in DB")
+    word = definition.generated_word
+    return {
+        "string": word.string,
+        "type": word.type,
+        "gender": word.gender,
+        "definition": definition.text,
+    }
+
+
 async def get_random_real_definition(
     language: Language, type: str | None = None, gender: str | None = None
 ) -> RealDefinition:

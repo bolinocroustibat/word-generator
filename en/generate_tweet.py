@@ -1,8 +1,8 @@
-from common.generate_definition import generate_definition
+from common.generate_definition import get_random_generated_definition
 
 
 async def generate_tweet_en() -> str:
-    generated: dict = await generate_definition(lang="en", percentage=0.4)
+    generated: dict = await get_random_generated_definition("en")
     string: str = generated["string"].capitalize()
     type: str = generated["type"]
     definition: str = generated["definition"]
