@@ -11,7 +11,8 @@
 set -euo pipefail
 
 CONTAINER="word-generator-db"
-PROD_SERVICES=(word-generator-api word-generator-cron)
+# Add word-generator-cron back when its service is uncommented in docker-compose.yml
+PROD_SERVICES=(word-generator-api)
 BACKUP_DIR="$(cd "$(dirname "$0")/.." && pwd)/backups"
 # Run inside the database container, with its own user and database names
 DUMP='pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"'

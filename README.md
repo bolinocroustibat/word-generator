@@ -261,7 +261,7 @@ scripts/sync_db.sh pull <ssh-host>
 scripts/sync_db.sh push <ssh-host>
 ```
 
-Before replacing a database, the script saves it in `backups/` (ignored by git). `push` stops the API and cron containers during the restore, and asks for confirmation: everything created in production since the last `pull` is lost. With `--dry-run`, both make the dumps and show the counts of words and definitions, but change nothing.
+Before replacing a database, the script saves it in `backups/` (ignored by git). `push` stops the API container during the restore, and asks for confirmation: everything created in production since the last `pull` is lost. With `--dry-run`, both make the dumps and show the counts of words and definitions, but change nothing.
 
 ## Publish the French words on data.gouv.fr
 

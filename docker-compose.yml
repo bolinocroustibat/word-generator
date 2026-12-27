@@ -66,39 +66,41 @@ services:
       retries: 3
       start_period: 10s
 
-  cron:
-    container_name: word-generator-cron
-    image: ghcr.io/bolinocroustibat/word-generator:${TAG:-latest}
-    build: .
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      - ENVIRONMENT=${ENVIRONMENT:-unknown}
-      - POSTGRES_DB=${POSTGRES_DB}
-      - POSTGRES_USER=${POSTGRES_USER:-postgres}
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
-      - TWITTER_EN_API_KEY=${TWITTER_EN_API_KEY}
-      - TWITTER_EN_KEY_SECRET=${TWITTER_EN_KEY_SECRET}
-      - TWITTER_EN_ACCESS_TOKEN=${TWITTER_EN_ACCESS_TOKEN}
-      - TWITTER_EN_TOKEN_SECRET=${TWITTER_EN_TOKEN_SECRET}
-      - TWITTER_FR_API_KEY=${TWITTER_FR_API_KEY}
-      - TWITTER_FR_KEY_SECRET=${TWITTER_FR_KEY_SECRET}
-      - TWITTER_FR_ACCESS_TOKEN=${TWITTER_FR_ACCESS_TOKEN}
-      - TWITTER_FR_TOKEN_SECRET=${TWITTER_FR_TOKEN_SECRET}
-      - SENTRY_DSN=${SENTRY_DSN}
-      - SENTRY_CRON_MONITOR_ID_EN=${SENTRY_CRON_MONITOR_ID_EN}
-      - SENTRY_CRON_MONITOR_ID_FR=${SENTRY_CRON_MONITOR_ID_FR}
-    command: ["/app/scripts/cron-entrypoint.sh"]
-    restart: unless-stopped
-    logging:
-      driver: json-file
-      options:
-        max-size: 10m
-        max-file: "3"
-    # Prevent 1.7GB core dumps from filling the disk if spaCy/NumPy crashes
-    ulimits:
-      core: 0
+  # Not deployed: posting on X fails with the free API access. Uncomment it, and add
+  # word-generator-cron back to PROD_SERVICES in scripts/sync_db.sh, to tweet again.
+  # cron:
+  #   container_name: word-generator-cron
+  #   image: ghcr.io/bolinocroustibat/word-generator:${TAG:-latest}
+  #   build: .
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #   environment:
+  #     - ENVIRONMENT=${ENVIRONMENT:-unknown}
+  #     - POSTGRES_DB=${POSTGRES_DB}
+  #     - POSTGRES_USER=${POSTGRES_USER:-postgres}
+  #     - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+  #     - TWITTER_EN_API_KEY=${TWITTER_EN_API_KEY}
+  #     - TWITTER_EN_KEY_SECRET=${TWITTER_EN_KEY_SECRET}
+  #     - TWITTER_EN_ACCESS_TOKEN=${TWITTER_EN_ACCESS_TOKEN}
+  #     - TWITTER_EN_TOKEN_SECRET=${TWITTER_EN_TOKEN_SECRET}
+  #     - TWITTER_FR_API_KEY=${TWITTER_FR_API_KEY}
+  #     - TWITTER_FR_KEY_SECRET=${TWITTER_FR_KEY_SECRET}
+  #     - TWITTER_FR_ACCESS_TOKEN=${TWITTER_FR_ACCESS_TOKEN}
+  #     - TWITTER_FR_TOKEN_SECRET=${TWITTER_FR_TOKEN_SECRET}
+  #     - SENTRY_DSN=${SENTRY_DSN}
+  #     - SENTRY_CRON_MONITOR_ID_EN=${SENTRY_CRON_MONITOR_ID_EN}
+  #     - SENTRY_CRON_MONITOR_ID_FR=${SENTRY_CRON_MONITOR_ID_FR}
+  #   command: ["/app/scripts/cron-entrypoint.sh"]
+  #   restart: unless-stopped
+  #   logging:
+  #     driver: json-file
+  #     options:
+  #       max-size: 10m
+  #       max-file: "3"
+  #   # Prevent 1.7GB core dumps from filling the disk if spaCy/NumPy crashes
+  #   ulimits:
+  #     core: 0
 
 volumes:
   postgres_data:
