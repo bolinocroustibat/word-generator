@@ -1,27 +1,50 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dictionnaire des mots qui n’existent pas</title>
-  <meta name="description" content="Dictionnaire des mots qui n'existent pas, avec leurs définitions inventées.">
-  <!-- Link previews: the crawlers don't run JavaScript, so these stay in French for /en too -->
+  <title>A dictionary of words that don’t exist · Dictionnaire des mots qui n’existent pas</title>
+  <meta name="description" content="A dictionary of words that don’t exist, with their made-up definitions. Dictionnaire des mots qui n’existent pas, avec leurs définitions inventées.">
+  <script>
+    // / sends to /fr or /en: the language chosen on the site before (app.js keeps it), else
+    // French if the browser asks for it before English, else English. replace(): the back
+    // button doesn't come back here.
+    (() => {
+      let lang;
+      try {
+        lang = localStorage.getItem("lang");
+      } catch {
+        // Storage blocked: follow the browser
+      }
+      if (lang !== "fr" && lang !== "en") {
+        const first = (navigator.languages || [navigator.language])
+          .map((tag) => tag.slice(0, 2).toLowerCase())
+          .find((code) => code === "fr" || code === "en");
+        lang = first || "en";
+      }
+      location.replace(`/${lang}${location.search}${location.hash}`);
+    })();
+  </script>
+  <link rel="alternate" hreflang="fr" href="https://word-generator.adriencarpentier.com/fr">
+  <link rel="alternate" hreflang="en" href="https://word-generator.adriencarpentier.com/en">
+  <link rel="alternate" hreflang="x-default" href="https://word-generator.adriencarpentier.com/">
+  <!-- Link previews of /: the crawlers don't run the script above, so they stay here -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Dictionnaire des mots qui n’existent pas">
-  <meta property="og:title" content="Dictionnaire des mots qui n’existent pas">
-  <meta property="og:description" content="Dictionnaire des mots qui n'existent pas, avec leurs définitions inventées.">
+  <meta property="og:site_name" content="A dictionary of words that don’t exist">
+  <meta property="og:title" content="A dictionary of words that don’t exist · Dictionnaire des mots qui n’existent pas">
+  <meta property="og:description" content="A dictionary of words that don’t exist, with their made-up definitions. Dictionnaire des mots qui n’existent pas, avec leurs définitions inventées.">
   <meta property="og:url" content="https://word-generator.adriencarpentier.com/">
-  <meta property="og:image" content="https://word-generator.adriencarpentier.com/og-image.png">
+  <meta property="og:image" content="https://word-generator.adriencarpentier.com/og-image-en.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Dictionnaire des mots qui n’existent pas : une page de dictionnaire avec un mot inventé et sa définition.">
-  <meta property="og:locale" content="fr_FR">
-  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:image:alt" content="A dictionary of words that don’t exist: a dictionary page with a made-up word and its definition.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="fr_FR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Dictionnaire des mots qui n’existent pas">
-  <meta name="twitter:description" content="Dictionnaire des mots qui n'existent pas, avec leurs définitions inventées.">
-  <meta name="twitter:image" content="https://word-generator.adriencarpentier.com/og-image.png">
-  <meta name="twitter:image:alt" content="Dictionnaire des mots qui n’existent pas : une page de dictionnaire avec un mot inventé et sa définition.">
+  <meta name="twitter:title" content="A dictionary of words that don’t exist · Dictionnaire des mots qui n’existent pas">
+  <meta name="twitter:description" content="A dictionary of words that don’t exist, with their made-up definitions. Dictionnaire des mots qui n’existent pas, avec leurs définitions inventées.">
+  <meta name="twitter:image" content="https://word-generator.adriencarpentier.com/og-image-en.png">
+  <meta name="twitter:image:alt" content="A dictionary of words that don’t exist: a dictionary page with a made-up word and its definition.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -29,190 +52,14 @@
 </head>
 <body>
   <main>
-    <div class="running-head">
-      <span id="first-word"></span>
-      <nav class="languages" id="languages" aria-label="Langue">
-        <a href="/fr" lang="fr" hreflang="fr">Français</a>
-        <span aria-hidden="true">·</span>
-        <a href="/en" lang="en" hreflang="en">English</a>
-      </nav>
-      <span id="last-word"></span>
-    </div>
-
     <div class="title-block">
-      <h1 id="title">Dictionnaire des mots qui n’existent pas</h1>
-      <div class="controls">
-        <button type="button" id="more">Tourner la page</button>
-      </div>
-    </div>
-
-    <nav class="letters" id="letters" aria-label="Lettres" hidden></nav>
-    <p class="status" id="status" hidden></p>
-    <div class="columns" id="list" aria-live="polite"></div>
-
-    <div class="page-foot">
-      <span class="source" id="source"></span>
-      <span id="page-number"></span>
+      <h1>A dictionary of words that don’t exist</h1>
+      <p lang="fr" class="status">Dictionnaire des mots qui n’existent pas</p>
+      <nav class="controls" aria-label="Language · Langue">
+        <a href="/en" hreflang="en">English</a>
+        <a href="/fr" lang="fr" hreflang="fr">Français</a>
+      </nav>
     </div>
   </main>
-
-  <script>
-    const API = "/api";
-    const COUNT = 20;
-
-    const TEXTS = {
-      fr: {
-        title: "Dictionnaire des mots qui n’existent pas",
-        more: "Tourner la page",
-        loading: "Chargement…",
-        empty: "Aucune définition pour le moment.",
-        error: "Impossible de charger les définitions. Réessayez dans un instant.",
-        tooFast: "Vous tournez les pages trop vite. Patientez un instant.",
-        letters: "Lettres",
-        language: "Langue",
-        source: "Définitions de départ tirées du Wiktionnaire (CC BY-SA 4.0), puis altérées.",
-      },
-      en: {
-        title: "A dictionary of words that don’t exist",
-        more: "Turn the page",
-        loading: "Loading…",
-        empty: "No definitions yet.",
-        error: "Could not load the definitions. Try again in a moment.",
-        tooFast: "You are turning the pages too fast. Wait a moment.",
-        letters: "Letters",
-        language: "Language",
-        source: "Original definitions from Wiktionary (CC BY-SA 4.0), then altered.",
-      },
-    };
-
-    // Dictionary abbreviations of the word types
-    function typeLabel(item) {
-      if (lang === "fr") {
-        if (item.type === "noun") {
-          return { m: "n. m.", f: "n. f." }[item.gender] || "n.";
-        }
-        return { verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
-      }
-      return { noun: "n.", verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
-    }
-
-    function letterOf(word) {
-      // "écran" goes under E
-      return word.normalize("NFD").charAt(0).toUpperCase();
-    }
-
-    // The language is in the URL: /fr or /en, French by default
-    const lang = location.pathname.startsWith("/en") ? "en" : "fr";
-    let page = 1;
-    const list = document.getElementById("list");
-    const letters = document.getElementById("letters");
-    const status = document.getElementById("status");
-    const more = document.getElementById("more");
-
-    function showStatus(message) {
-      status.textContent = message;
-      status.hidden = !message;
-    }
-
-    function element(tag, className, text) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      // textContent only: the words and definitions are never read as HTML
-      if (text) node.textContent = text;
-      return node;
-    }
-
-    function render(items) {
-      const sorted = [...items].sort((a, b) => a.string.localeCompare(b.string, lang));
-      const groups = new Map();
-      for (const item of sorted) {
-        const letter = letterOf(item.string);
-        if (!groups.has(letter)) groups.set(letter, []);
-        groups.get(letter).push(item);
-      }
-
-      const sections = [];
-      const links = [];
-      for (const [letter, groupItems] of groups) {
-        const id = `lettre-${letter}`;
-        const section = element("section");
-        section.id = id;
-        section.append(element("h2", "", letter));
-        for (const item of groupItems) {
-          const entry = element("p", "entry");
-          entry.append(element("span", "word", item.string));
-          const label = typeLabel(item);
-          if (label) entry.append(" ", element("span", "type", label));
-          const definitions = item.definitions;
-          if (definitions.length === 1) {
-            entry.append(" ", definitions[0]);
-          } else {
-            // Several senses, numbered as in a dictionary
-            definitions.forEach((definition, i) => {
-              entry.append(" ", element("span", "sense", `${i + 1}.`), " ", definition);
-            });
-          }
-          section.append(entry);
-        }
-        sections.push(section);
-
-        const link = element("a", "", letter);
-        link.href = `#${id}`;
-        links.push(link);
-      }
-
-      list.replaceChildren(...sections);
-      letters.replaceChildren(...links);
-      letters.hidden = links.length === 0;
-      document.getElementById("first-word").textContent = sorted[0]?.string || "";
-      document.getElementById("last-word").textContent = sorted.at(-1)?.string || "";
-      document.getElementById("page-number").textContent = `— ${page} —`;
-    }
-
-    async function load(newPage = page) {
-      const texts = TEXTS[lang];
-      more.disabled = true;
-      showStatus(texts.loading);
-      try {
-        const response = await fetch(`${API}/${lang}/word/list?count=${COUNT}&defined=true`);
-        if (response.status === 429) return showStatus(texts.tooFast);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const items = await response.json();
-        page = newPage;
-        render(items);
-        showStatus(items.length ? "" : texts.empty);
-      } catch (error) {
-        console.error(error);
-        list.replaceChildren();
-        letters.hidden = true;
-        showStatus(texts.error);
-      } finally {
-        more.disabled = false;
-      }
-    }
-
-    function setup() {
-      const texts = TEXTS[lang];
-      document.documentElement.lang = lang;
-      document.title = texts.title;
-      document.getElementById("title").textContent = texts.title;
-      document.getElementById("source").textContent = texts.source;
-      letters.setAttribute("aria-label", texts.letters);
-      document.getElementById("languages").setAttribute("aria-label", texts.language);
-      more.textContent = texts.more;
-      document.querySelector(`.languages a[hreflang="${lang}"]`).setAttribute("aria-current", "page");
-      load();
-      // The version of the deployed API, left out if it can't be fetched
-      fetch(`${API}/health`).then((response) => response.json())
-        .then(({ version }) => document.getElementById("source").append(` · ${version}`))
-        .catch(() => {});
-    }
-
-    more.addEventListener("click", () => {
-      load(page + 1).then(() => window.scrollTo({ top: 0 }));
-    });
-
-    setup();
-  </script>
 </body>
 </html>

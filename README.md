@@ -55,12 +55,14 @@ The three `word` endpoints return words in the same format: the word (`string`),
 
 ## Frontend
 
-`frontend/index.html` is a static page that shows random generated words with their definitions, sorted by letter. It calls `/api/{lang}/word/list?defined=true`, so it must be served on the same domain as the API. Its link previews (Open Graph and Twitter Card tags) point to `frontend/og-image.png`, at the production URL. With nginx, next to the `/api` location:
+`frontend/fr.html` (`/fr`) and `frontend/en.html` (`/en`) are static pages that show random generated words with their definitions, sorted by letter, with a script shared by both (`frontend/app.js`). They call `/api/{lang}/word/list?defined=true`, so they must be served on the same domain as the API. Each page has its title, description and link previews (Open Graph and Twitter Card tags) in its language, with its image (`frontend/og-image-fr.png`, `frontend/og-image-en.png`, at the production URL), and `hreflang` links to the other one.
+
+`/` serves `frontend/index.html`, which sends to `/fr` or `/en`: the language chosen on the site before, else the first of French and English in the browser's languages, else English. Its link previews are in both languages. With nginx, next to the `/api` location:
 
 ```nginx
 location / {
     root /home/www/word-generator/frontend;
-    try_files $uri /index.html;
+    try_files $uri $uri.html /index.html;
 }
 ```
 

@@ -209,10 +209,14 @@ async def openapi(username: str = Depends(authenticate)):
 if ENVIRONMENT == "local":
     FRONTEND_DIR = Path(__file__).parent / "frontend"
 
+    # As nginx: /fr serves fr.html, /en serves en.html, / serves index.html (which sends to one)
     @app.get("/fr", include_in_schema=False)
+    async def frontend_page_fr():
+        return FileResponse(FRONTEND_DIR / "fr.html")
+
     @app.get("/en", include_in_schema=False)
-    async def frontend_page():
-        return FileResponse(FRONTEND_DIR / "index.html")
+    async def frontend_page_en():
+        return FileResponse(FRONTEND_DIR / "en.html")
 
     app.mount(
         "/",
