@@ -152,3 +152,7 @@ kaikki.org-dictionary-*.jsonl*
 
 # Database dumps of scripts/sync_db.sh (they contain IP addresses)
 backups/
+
+# Instagram stories: rendered by commands/story.py, uploaded to the server by CI
+stories/
+frontend/stories/

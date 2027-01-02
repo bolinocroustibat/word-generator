@@ -263,6 +263,24 @@ scripts/sync_db.sh push <ssh-host>
 
 Before replacing a database, the script saves it in `backups/` (ignored by git). `push` stops the API container during the restore, and asks for confirmation: everything created in production since the last `pull` is lost. With `--dry-run`, both make the dumps and show the counts of words and definitions, but change nothing.
 
+## Daily Instagram story
+
+Every day, [`.github/workflows/story.yaml`](.github/workflows/story.yaml) posts an Instagram story with a generated English word and a generated French word, and the most recent definition of each:
+
+1. `commands/story.py render` gets a random defined word in each language from the production API, and renders [`frontend/story.html`](frontend/story.html), in the style of the website, as a 1080 × 1920 JPEG with Chromium (Playwright).
+2. The workflow uploads the image to the server, in `frontend/stories/`, since Instagram downloads it from a public URL. Images older than 7 days are deleted.
+3. `commands/story.py publish` publishes it through the Instagram API with Unified Login.
+
+It posts on the same Instagram account as [generative-art](https://github.com/bolinocroustibat/generative-art). It needs the repository secrets `IG_USER_ID` and `IG_ACCESS_TOKEN` (a system user access token, which does not expire), and the `SSH_*` secrets of the deploy. The workflow has no `schedule`: a systemd timer on the web host starts it every day through the `workflow_dispatch` API. Run it by hand with `dry_run` to render and upload the image without publishing it.
+
+Playwright is in the `story` dependency group, left out of the Docker image. To render a story locally:
+
+```bash
+uv sync --group story
+uv run playwright install chromium
+uv run python -m commands.story render --out story.jpg
+```
+
 ## Publish the French words on data.gouv.fr
 
 The command reads the French words and definitions from the database (no IP, id or date is published), only the words with a definition, one row per word with its first definition. Set `DATAGOUV_API_KEY` in `.env`, then:

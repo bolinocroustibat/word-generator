@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Template of the daily Instagram story, rendered by commands/story.py at 540 x 960 CSS
+       pixels with a device scale factor of 2 (1080 x 1920). The script calls renderStory(data). -->
+  <meta name="viewport" content="width=540">
+  <meta name="robots" content="noindex">
+  <title>Story</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,700;1,400&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    html, body { width: 540px; height: 960px; overflow: hidden; }
+    /* Instagram covers the top ~100 px (profile header) and the bottom ~125 px (reply bar) */
+    .story {
+      --size: 1;
+      display: flex;
+      flex-direction: column;
+      height: 960px;
+      padding: 104px 40px 132px;
+    }
+    /* Two identical halves, English then French: same structure, same height, same font size.
+       Centred, and aligned at the top so that each part of a half faces the same part of the other */
+    .half {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding-top: 12px;
+      overflow: hidden;
+    }
+    .divider { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; color: var(--accent); font-size: 18px; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+    /* The title of each half, in its language */
+    .story h2 { margin: 0; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; }
+    .story h2::after { content: none; }
+    .date { margin: 6px 0 0; font-style: italic; font-size: 17px; color: var(--muted); }
+    /* A dictionary entry: the word, its class and its definition, left-aligned, with the hanging
+       indent of index.html */
+    .story .entry {
+      align-self: stretch;
+      margin: calc(24px * var(--size)) 0 0;
+      font-size: calc(23px * var(--size));
+      line-height: 1.4;
+      text-align: left;
+      text-wrap: pretty;
+    }
+    .story .word { font-size: calc(40px * var(--size)); line-height: 1; }
+    .story .page-foot { justify-content: center; margin-top: 16px; font-size: 15px; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+  <main class="story" id="story">
+    <section class="half" lang="en" id="en"></section>
+    <div class="divider" aria-hidden="true">❦</div>
+    <section class="half" lang="fr" id="fr"></section>
+    <div class="page-foot"><span>word-generator.adriencarpentier.com</span></div>
+  </main>
+
+  <script>
+    // Same abbreviations as index.html
+    function typeLabel(item, lang) {
+      if (lang === "fr") {
+        if (item.type === "noun") {
+          return { m: "n. m.", f: "n. f." }[item.gender] || "n.";
+        }
+        return { verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
+      }
+      return { noun: "n.", verb: "v.", adjective: "adj.", adverb: "adv." }[item.type] || "";
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      // textContent only: the words and definitions are never read as HTML
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    const LANGUAGES = [
+      { lang: "en", title: "The word of the day that doesn’t exist", locale: "en-GB" },
+      { lang: "fr", title: "Le mot du jour qui n’existe pas", locale: "fr-FR" },
+    ];
+
+    // data: { date: "YYYY-MM-DD", en: word, fr: word }, each word as /api/{lang}/word/get
+    // returns it. Shows the most recent definition of each word.
+    window.renderStory = function (data) {
+      const date = new Date(`${data.date}T12:00:00Z`);
+      const halves = LANGUAGES.map(({ lang, title, locale }) => {
+        const item = data[lang];
+        const half = document.getElementById(lang);
+        const entry = element("p", "entry");
+        entry.append(element("span", "word", item.string));
+        const label = typeLabel(item, lang);
+        if (label) entry.append(" ", element("span", "type", label));
+        const definition = item.definitions.at(-1);
+        if (definition) entry.append(" ", definition);
+        half.replaceChildren(
+          element("h2", "", title),
+          element("p", "date", date.toLocaleDateString(locale, {
+            day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+          })),
+          entry,
+        );
+        return half;
+      });
+
+      // Shrink both entries together, so that the halves stay alike, until they fit
+      const story = document.getElementById("story");
+      const overflows = () => halves.some(half => half.scrollHeight > half.clientHeight);
+      let size = 1;
+      story.style.setProperty("--size", size);
+      while (overflows() && size > 0.5) {
+        size -= 0.05;
+        story.style.setProperty("--size", size);
+      }
+      return { size, fits: !overflows() };
+    };
+  </script>
+</body>
+</html>
