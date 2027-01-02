@@ -13,36 +13,32 @@
   <link rel="stylesheet" href="style.css">
   <style>
     html, body { width: 540px; height: 960px; overflow: hidden; }
-    /* Instagram covers the top ~100 px (profile header) and the bottom ~125 px (reply bar) */
+    /* Instagram covers the top ~100 px (profile header) and the bottom ~125 px (reply bar):
+       the words stay out of both, the footer sits just above the message field */
     .story {
       --size: 1;
       display: flex;
       flex-direction: column;
       height: 960px;
-      padding: 104px 40px 132px;
+      padding: 104px 40px 92px;
     }
-    /* Two identical halves, English then French: same structure, same height, same font size.
-       Centred, and aligned at the top so that each part of a half faces the same part of the other */
-    .half {
+    /* The English block, the asterism and the French block, evenly spaced down to the footer */
+    .entries {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding-top: 12px;
-      overflow: hidden;
+      justify-content: space-evenly;
     }
-    .divider { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; color: var(--accent); font-size: 18px; }
-    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
-    /* The title of each half, in its language */
-    .story h2 { margin: 0; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; }
+    .block { margin: 0; text-align: center; }
+    /* The ⁂ glyph sits high in its line: moved down to be midway between the blocks */
+    .divider { position: relative; top: 3px; text-align: center; color: var(--accent); font-size: 24px; line-height: 1; }
+    /* style.css makes h2 a flex row with a rule after it: a plain centred line here */
+    .story h2 { display: block; margin: 0; font-size: 15px; line-height: 1; letter-spacing: 0.16em; text-transform: uppercase; }
     .story h2::after { content: none; }
     .date { margin: 6px 0 0; font-style: italic; font-size: 17px; color: var(--muted); }
-    /* A dictionary entry: the word, its class and its definition, left-aligned, with the hanging
-       indent of index.html */
+    /* The dictionary entry, with the hanging indent of style.css */
     .story .entry {
-      align-self: stretch;
       margin: calc(24px * var(--size)) 0 0;
       font-size: calc(23px * var(--size));
       line-height: 1.4;
@@ -50,14 +46,16 @@
       text-wrap: pretty;
     }
     .story .word { font-size: calc(40px * var(--size)); line-height: 1; }
-    .story .page-foot { justify-content: center; margin-top: 16px; font-size: 15px; letter-spacing: 0.08em; }
+    .story .page-foot { justify-content: center; margin-top: 0; font-size: 15px; letter-spacing: 0.08em; }
   </style>
 </head>
 <body>
   <main class="story" id="story">
-    <section class="half" lang="en" id="en"></section>
-    <div class="divider" aria-hidden="true">❦</div>
-    <section class="half" lang="fr" id="fr"></section>
+    <div class="entries" id="entries">
+      <section class="block" lang="en" id="en"></section>
+      <div class="divider" aria-hidden="true">⁂</div>
+      <section class="block" lang="fr" id="fr"></section>
+    </div>
     <div class="page-foot"><span>word-generator.adriencarpentier.com</span></div>
   </main>
 
@@ -88,30 +86,37 @@
 
     // data: { date: "YYYY-MM-DD", en: word, fr: word }, each word as /api/{lang}/word/get
     // returns it. Shows the most recent definition of each word.
+    // Smallest of the four spaces around the blocks. The footer's rule is ~836 px from the top, just
+    // above the Instagram reply bar (the bottom ~125 px), so the words always stay out of the bar
+    const MIN_GAP = 40;
+
     window.renderStory = function (data) {
       const date = new Date(`${data.date}T12:00:00Z`);
-      const halves = LANGUAGES.map(({ lang, title, locale }) => {
+      LANGUAGES.forEach(({ lang, title, locale }) => {
         const item = data[lang];
-        const half = document.getElementById(lang);
+        const block = document.getElementById(lang);
         const entry = element("p", "entry");
         entry.append(element("span", "word", item.string));
         const label = typeLabel(item, lang);
         if (label) entry.append(" ", element("span", "type", label));
         const definition = item.definitions.at(-1);
         if (definition) entry.append(" ", definition);
-        half.replaceChildren(
+        block.replaceChildren(
           element("h2", "", title),
           element("p", "date", date.toLocaleDateString(locale, {
             day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
           })),
           entry,
         );
-        return half;
       });
 
-      // Shrink both entries together, so that the halves stay alike, until they fit
+      // Shrink both entries together, so that the blocks stay alike, until each of the four
+      // spaces around them is at least MIN_GAP: the French block then stays above the reply bar
       const story = document.getElementById("story");
-      const overflows = () => halves.some(half => half.scrollHeight > half.clientHeight);
+      const entries = document.getElementById("entries");
+      const gap = () => (entries.clientHeight - [...entries.children]
+        .reduce((height, child) => height + child.offsetHeight, 0)) / 4;
+      const overflows = () => gap() < MIN_GAP;
       let size = 1;
       story.style.setProperty("--size", size);
       while (overflows() && size > 0.5) {
